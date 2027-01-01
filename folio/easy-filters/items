@@ -1,0 +1,41 @@
+#!/usr/bin/env python3
+"""Lists the folder picked with Z to A, names in reverse: Folio has no such order."""
+import json
+import os
+import re
+import unicodedata
+
+ICONS = {"folder": "", "pictures": "jpg jpeg png gif webp svg bmp avif heic",
+         "videos": "mp4 mkv webm mov avi", "music": "mp3 flac wav ogg opus m4a",
+         "documents": "pdf doc docx odt txt md xls xlsx ods csv ppt pptx odp"}
+
+
+def icon(entry):
+    if entry.is_dir():
+        return "folder"
+    ext = os.path.splitext(entry.name)[1][1:].lower()
+    return next((name for name, exts in ICONS.items() if ext in exts.split()), "file")
+
+
+def natural(name):
+    """img2 before img10 and é with e, as Folio sorts."""
+    plain = "".join(c for c in unicodedata.normalize("NFKD", name.casefold()) if not unicodedata.combining(c))
+    return [(0, int(p), "") if p.isdecimal() else (1, 0, p) for p in re.split(r"(\d+)", plain) if p]
+
+
+def items(folder):
+    with os.scandir(folder) as found:
+        entries = [e for e in found if not e.name.startswith(".")]
+    entries.sort(key=lambda e: natural(e.name), reverse=True)
+    # shortcut: 2000 items, as Folio reads at most 1 MB; page if anyone needs more.
+    return [{"id": e.path, "name": e.name, "icon": icon(e),
+             "open": {"path": e.path} if e.is_dir() else {"run": ["./open", e.path]}} for e in entries[:2000]]
+
+
+if __name__ == "__main__":
+    try:
+        with open(os.path.join(os.environ["XDG_RUNTIME_DIR"], "easy-filters-folder"), encoding="utf-8") as f:
+            listed = items(f.read())
+    except (OSError, KeyError):
+        listed = []
+    print(json.dumps({"items": listed}))

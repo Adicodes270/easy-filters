@@ -1,0 +1,151 @@
+#!/usr/bin/env python3
+"""Usage: filter name|reverse|modified|oldest|kind|all|images|videos|music|documents|archives
+
+Folio takes no commands, so this presses its own shortcuts in the Files window
+that has the keyboard, and checks before every press that it still does.
+"""
+import json
+import os
+import re
+import subprocess
+import sys
+import time
+
+CONF = os.path.join(os.environ.get("XDG_CONFIG_HOME") or os.path.expanduser("~/.config"), "folio/folio.conf")
+# Ctrl+S steps through these in this order.
+SORTS = ["name", "kind", "modified", "oldest", "size"]
+TYPES = {
+    "images": "jpg,jpeg,png,gif,webp,svg,bmp,tif,tiff,avif,heic,ico",
+    "videos": "mp4,mkv,webm,mov,avi,m4v,mpg,mpeg",
+    "music": "mp3,flac,wav,ogg,opus,m4a,aac",
+    "documents": "pdf,doc,docx,odt,rtf,txt,md,xls,xlsx,ods,csv,ppt,pptx,odp,epub",
+    "archives": "zip,tar,gz,tgz,xz,zst,bz2,7z,rar",
+}
+VIEW = "Z to A"  # the view's title in folio/easy-filters/manifest.json
+
+
+def window():
+    out = subprocess.run(["hyprctl", "activewindow", "-j"], capture_output=True, text=True).stdout
+    try:
+        return json.loads(out)
+    except ValueError:
+        return {}
+
+
+def press(*args):
+    if window().get("class") not in ("folio", "folio-chooser"):
+        sys.exit("easy-filters: Files does not have the keyboard")
+    subprocess.run(["wtype", *args], check=True)
+    time.sleep(0.05)
+
+
+def ctrl(key, *mods):
+    held = ["ctrl", *mods]
+    press(*[a for m in held for a in ("-M", m)], "-k", key, *[a for m in held for a in ("-m", m)])
+
+
+def unescape(value):
+    """A value as QSettings writes it in an INI file."""
+    if len(value) > 1 and value[0] == value[-1] == '"':
+        value = value[1:-1]
+    plain = {"n": "\n", "t": "\t", "r": "\r", "a": "\a", "b": "\b", "f": "\f", "v": "\v", "0": "\0"}
+    return re.sub(r"\\(?:x([0-9a-fA-F]{1,4})|(.))",
+                  lambda m: chr(int(m[1], 16)) if m[1] else plain.get(m[2], m[2]), value)
+
+
+def sorts():
+    """The folders with an order of their own, by path."""
+    try:
+        with open(CONF, encoding="utf-8") as f:
+            text = f.read()
+    except OSError:
+        return {}
+    section = re.search(r"^\[sorts\]\n(.*?)(?=^\[|\Z)", text, re.M | re.S)
+    values = dict(line.split("=", 1) for line in (section[1] if section else "").splitlines() if "=" in line)
+    return {unescape(values[f"{i}\\path"]): values[f"{i}\\sort"]
+            for i in range(1, int(values.get("size", 0)) + 1)
+            if f"{i}\\path" in values and f"{i}\\sort" in values}
+
+
+def order(saved, path):
+    """A folder without an order of its own takes the nearest one above it."""
+    while path not in saved and path.startswith("/") and path != "/":
+        path = os.path.dirname(path)
+    return saved.get(path, "name")
+
+
+def step():
+    """Steps the sort once. What that changes in Folio's settings tells which
+    folder the window shows and how it's now sorted; nothing else does."""
+    before = sorts()
+    ctrl("s")
+    for _ in range(40):
+        after = sorts()
+        changed = [p for p in before.keys() | after.keys() if before.get(p) != after.get(p)]
+        if changed:
+            return changed[0], order(after, changed[0])
+        time.sleep(0.05)
+    sys.exit("easy-filters: Files did not answer")
+
+
+def sort(mode):
+    _, now = step()
+    for _ in range((SORTS.index(mode) - SORTS.index(now)) % len(SORTS)):
+        ctrl("s")
+
+
+def go(place):
+    ctrl("l")
+    ctrl("a")
+    press(place)
+    press("-k", "Return")
+    time.sleep(0.3)
+
+
+def state_file():
+    return os.path.join(os.environ["XDG_RUNTIME_DIR"], "easy-filters-folder")
+
+
+def main(choice):
+    now = window()
+    dialog = now.get("class") == "folio-chooser"
+    in_view = not dialog and now.get("title") == VIEW
+
+    if in_view and choice != "reverse":
+        with open(state_file(), encoding="utf-8") as f:
+            go(f.read())
+    if choice in SORTS:
+        sort(choice)
+    elif choice == "reverse":
+        if not in_view:
+            folder, _ = step()
+            ctrl("s", "shift")
+            if not folder.startswith("/"):
+                sys.exit("easy-filters: only folders can be shown Z to A")
+            with open(state_file(), "w", encoding="utf-8") as f:
+                f.write(folder)
+        # Lists the folder anew, and loads the view if Files was already open
+        # when easy-filters was installed.
+        press("-k", "F5")
+        if not in_view:
+            time.sleep(0.6)
+            go("plugin:easy-filters")
+    elif choice == "all" or choice in TYPES:
+        if dialog:
+            # Escape could cancel the dialog, so its search is overwritten
+            # instead. Saving starts in the file name; Tab leaves it.
+            press("-k", "Tab")
+            press("/")
+            ctrl("a")
+            press("-k", "BackSpace")
+        else:
+            press("/")
+            press("-k", "Escape")
+        if choice in TYPES:
+            press("ext:" + TYPES[choice])
+    else:
+        sys.exit(__doc__)
+
+
+if __name__ == "__main__":
+    main(sys.argv[1] if len(sys.argv) == 2 else "")

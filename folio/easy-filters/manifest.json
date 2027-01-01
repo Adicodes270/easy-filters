@@ -1,0 +1,6 @@
+{
+  "folio": 1,
+  "requires": ["python3", "xdg-open"],
+  "poll": { "command": ["./items"], "every": 86400 },
+  "view": { "title": "Z to A", "empty": "This folder is empty" }
+}

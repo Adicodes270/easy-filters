@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "id": "easy-filters",
+  "name": "easy-filters",
+  "version": "1.0.0",
+  "author": "Adicodes270",
+  "license": "MIT",
+  "description": "A Filter button on the top bar of Files (Folio): sort A to Z, Z to A, newest or oldest first, or by type, and show only images, videos, music, documents or archives.",
+  "preview": "preview.png",
+  "kinds": [
+    "service"
+  ],
+  "entryPoints": {
+    "service": "Service.qml"
+  }
+}
