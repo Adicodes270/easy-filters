@@ -39,7 +39,9 @@ assert saved == {"/a/b, c": "oldest", "/a\u00e9": "size"}, saved
 assert f.order(saved, "/a/b, c/d") == "oldest" and f.order(saved, "/z") == "name"
 d = f"{tmp}/list"; os.mkdir(d)
 for n in ["img2", "img10", "Zoo", "\u00c9t\u00e9", "fox", "dog", ".hidden", "\u00b2"]: open(f"{d}/{n}", "w").close()
-names = [x["name"] for x in i.items(d)]
+names = [x["name"] for x in i.items("reverse", d)]
 assert names == ["Zoo", "img10", "img2", "fox", "\u00c9t\u00e9", "dog", "\u00b2"], names
+os.mkdir(f"{d}/b2"); os.mkdir(f"{d}/b10")
+assert [x["name"] for x in i.items("folders", d)] == ["b2", "b10"]
 PY
 echo "ok: $id"

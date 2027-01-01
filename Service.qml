@@ -14,16 +14,18 @@ FolioButton {
   readonly property var choices: [
     { title: "Sort" },
     { id: "name", label: "A to Z" },
-    // Drawn as a view of its own, which a dialog can't pick files from.
+    // Z to A and Folders are views, which a dialog can't pick files from.
     { id: "reverse", label: "Z to A", hidden: dialog },
     { id: "modified", label: "Newest first" },
     { id: "oldest", label: "Oldest first" },
     { id: "kind", label: "By type" },
     { title: "Show only" },
+    { id: "folders", label: "Folders", hidden: dialog },
     { id: "images", label: "Images" },
     { id: "videos", label: "Videos" },
     { id: "music", label: "Music" },
     { id: "documents", label: "Documents" },
+    { id: "code", label: "Code" },
     { id: "archives", label: "Archives" },
     { id: "all", label: "Everything" }
   ].filter(c => !c.hidden)
@@ -32,8 +34,8 @@ FolioButton {
 
   glyph: "\u{F0232}"
   label: "Filter"
-  // Left of easy-search's button, which is at 84.
-  inset: 172
+  // Below easy-search's button.
+  slot: 1
   onClicked: open = !open
 
   // The menu closes when the window it belongs to loses the keyboard.
@@ -70,7 +72,7 @@ FolioButton {
     WlrLayershell.layer: WlrLayer.Top
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
     anchors { top: true; left: true }
-    margins.left: root.panel.margins.left + root.panel.implicitWidth - implicitWidth
+    margins.left: root.panel.margins.left
     margins.top: root.panel.margins.top + root.panel.implicitHeight + Math.round(4 * scale)
     implicitWidth: Math.round(170 * scale)
     implicitHeight: list.implicitHeight + Math.round(12 * scale)

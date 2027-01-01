@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Usage: filter name|reverse|modified|oldest|kind|all|images|videos|music|documents|archives
+"""Usage: filter name|reverse|modified|oldest|kind|all|folders|images|videos|music|documents|code|archives
 
 Folio takes no commands, so this presses its own shortcuts in the Files window
 that has the keyboard, and checks before every press that it still does.
@@ -19,9 +19,11 @@ TYPES = {
     "videos": "mp4,mkv,webm,mov,avi,m4v,mpg,mpeg",
     "music": "mp3,flac,wav,ogg,opus,m4a,aac",
     "documents": "pdf,doc,docx,odt,rtf,txt,md,xls,xlsx,ods,csv,ppt,pptx,odp,epub",
+    "code": "py,js,jsx,ts,tsx,mjs,html,css,scss,json,yaml,yml,toml,xml,sh,c,h,cpp,hpp,cs,java,kt,go,rs,rb,php,swift,dart,lua,sql,qml,vue,svelte,ipynb",
     "archives": "zip,tar,gz,tgz,xz,zst,bz2,7z,rar",
 }
-VIEW = "Z to A"  # the view's title in folio/easy-filters/manifest.json
+VIEWS = ("reverse", "folders")  # orders Folio lacks, listed by folio/easy-filters/items
+VIEW = "Filtered"  # the view's title in folio/easy-filters/manifest.json
 
 
 def window():
@@ -106,24 +108,30 @@ def state_file():
     return os.path.join(os.environ["XDG_RUNTIME_DIR"], "easy-filters-folder")
 
 
+def read_state():
+    with open(state_file(), encoding="utf-8") as f:
+        return f.read().split("\n", 1)[1]
+
+
 def main(choice):
     now = window()
     dialog = now.get("class") == "folio-chooser"
     in_view = not dialog and now.get("title") == VIEW
 
-    if in_view and choice != "reverse":
-        with open(state_file(), encoding="utf-8") as f:
-            go(f.read())
+    if in_view and choice not in VIEWS:
+        go(read_state())
     if choice in SORTS:
         sort(choice)
-    elif choice == "reverse":
-        if not in_view:
+    elif choice in VIEWS:
+        if in_view:
+            folder = read_state()
+        else:
             folder, _ = step()
             ctrl("s", "shift")
             if not folder.startswith("/"):
-                sys.exit("easy-filters: only folders can be shown Z to A")
-            with open(state_file(), "w", encoding="utf-8") as f:
-                f.write(folder)
+                sys.exit("easy-filters: only folders can be shown that way")
+        with open(state_file(), "w", encoding="utf-8") as f:
+            f.write(f"{choice}\n{folder}")
         # Lists the folder anew, and loads the view if Files was already open
         # when easy-filters was installed.
         press("-k", "F5")
@@ -132,12 +140,17 @@ def main(choice):
             go("plugin:easy-filters")
     elif choice == "all" or choice in TYPES:
         if dialog:
-            # Escape could cancel the dialog, so its search is overwritten
-            # instead. Saving starts in the file name; Tab leaves it.
-            press("-k", "Tab")
+            # The keyboard may be in the file name, which must not change:
+            # Ctrl+L goes to the path from anywhere, and Escape from there to
+            # the files. Escape elsewhere could cancel the dialog, so the
+            # search is emptied instead, which Down then closes.
+            ctrl("l")
+            press("-k", "Escape")
             press("/")
             ctrl("a")
             press("-k", "BackSpace")
+            if choice == "all":
+                press("-k", "Down")
         else:
             press("/")
             press("-k", "Escape")

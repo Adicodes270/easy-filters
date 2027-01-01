@@ -2,10 +2,10 @@
   "schemaVersion": 1,
   "id": "easy-filters",
   "name": "easy-filters",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "author": "Adicodes270",
   "license": "MIT",
-  "description": "A Filter button on the top bar of Files (Folio): sort A to Z, Z to A, newest or oldest first, or by type, and show only images, videos, music, documents or archives.",
+  "description": "A Filter button on the top bar of Files (Folio): sort A to Z, Z to A, newest or oldest first, or by type, and show only folders, images, videos, music, documents, code or archives.",
   "preview": "preview.png",
   "kinds": [
     "service"
