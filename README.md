@@ -30,7 +30,7 @@ omarchy plugin remove easy-filters
 
 ## Requirements
 
-Omarchy with Files (Folio). It uses `hyprctl`, `wtype`, `jq` and `python3`, which come with Omarchy.
+Omarchy with Files (Folio). It uses `hyprctl`, `wtype`, `jq`, `python3` and `xdg-open`, which come with Omarchy.
 
 ## How it works
 
